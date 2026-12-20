@@ -1,1 +1,619 @@
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Gojo vs Maldições</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070511;
+      color: #f4f3ff;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at center, rgba(46, 16, 101, 0.78), rgba(5, 4, 14, 0.94));
+      z-index: 30;
+      padding: 16px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+    h1 { font-size: clamp(24px, 5vw, 44px); text-shadow: 0 0 18px #9333ea, 0 0 36px #2563eb; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+    button {
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(24, 20, 48, 0.88);
+    }
+    button:active { transform: scale(0.95); }
+    .primary { background: linear-gradient(135deg, #2563eb, #9333ea); border-color: #c084fc; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+    #topbar {
+      position: absolute;
+      top: max(8px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .pill {
+      background: rgba(10, 8, 24, 0.78);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      padding: 5px 10px;
+      pointer-events: auto;
+    }
+    #hpBarWrap { width: 96px; height: 9px; background: rgba(255,255,255,0.15); border-radius: 999px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 4px; }
+    #hpBar { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); }
+    #joystick {
+      position: absolute;
+      left: max(18px, env(safe-area-inset-left));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.08);
+      border: 2px solid rgba(255,255,255,0.24);
+      pointer-events: auto;
+    }
+    #knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      margin: -22px 0 0 -22px;
+      border-radius: 50%;
+      background: rgba(168, 85, 247, 0.78);
+      border: 2px solid #fff;
+    }
+    #actions {
+      position: absolute;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(3, minmax(66px, auto));
+      gap: 7px;
+      pointer-events: auto;
+      align-items: end;
+    }
+    .skill { position: relative; min-width: 66px; min-height: 48px; padding: 6px 8px; font-size: 11px; border-radius: 12px; overflow: hidden; }
+    .skill.blue { background: rgba(29, 78, 216, 0.88); }
+    .skill.red { background: rgba(185, 28, 28, 0.88); }
+    .skill.purple { background: rgba(126, 34, 206, 0.92); }
+    .skill.secret { background: linear-gradient(135deg, #2563eb, #a855f7, #dc2626); border-color: #fde047; }
+    .skill.domain { background: linear-gradient(135deg, #0f172a, #6d28d9); border-color: #38bdf8; }
+    .skill.jump { width: 62px; height: 62px; border-radius: 50%; background: rgba(255,255,255,0.2); border: 2px solid #fff; font-size: 12px; }
+    .cd { position: absolute; inset: 0; background: rgba(0,0,0,0.68); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; }
+    #domainFx { position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: 0; transition: opacity 0.25s ease; }
+    #domainBanner { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); font-size: clamp(18px, 3.6vw, 30px); font-weight: 900; letter-spacing: 2px; text-shadow: 0 0 22px #fff; pointer-events: none; z-index: 21; opacity: 0; transition: opacity 0.25s ease; }
+    .panel { background: rgba(13, 10, 30, 0.95); border: 1px solid rgba(255,255,255,0.22); border-radius: 16px; padding: 16px; width: min(92vw, 440px); max-height: 82dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .shop-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 10px; font-size: 13px; text-align: left; }
+    label { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+    input[type="range"] { width: 55%; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.75); pointer-events: none; z-index: 16; }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="domainFx"></div>
+  <div id="domainBanner"></div>
+  <div id="crosshair" class="hidden"></div>
+
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div class="row">
+        <span class="pill">HP <span id="hpBarWrap"><span id="hpBar"></span></span></span>
+        <span class="pill">Onda <b id="waveTxt">1</b></span>
+        <span class="pill">Moedas <b id="coinsTxt">0</b></span>
+        <span class="pill" id="charTxt">Gojo</span>
+      </div>
+      <div class="row">
+        <button class="pill" id="btnBossMode">Chefe ∞: OFF</button>
+        <button class="pill" id="btnShop">Loja</button>
+        <button class="pill" id="btnFull">Tela Cheia</button>
+        <button class="pill" id="btnPause">Menu</button>
+      </div>
+    </div>
+    <div id="joystick"><div id="knob"></div></div>
+    <div id="actions"></div>
+  </div>
+
+  <div id="startMenu" class="overlay">
+    <h1>GOJO VS MALDIÇÕES</h1>
+    <p style="font-size:13px;opacity:.85;">Shibuya destruída à noite • Arraste a tela para girar a câmera</p>
+    <div class="row">
+      <button class="primary" id="btnPlay">PLAY</button>
+      <button id="btnStartSettings">CONFIGURAÇÕES</button>
+      <button id="btnStartFull">TELA CHEIA</button>
+    </div>
+  </div>
+
+  <div id="pauseMenu" class="overlay hidden">
+    <div class="panel">
+      <h2>Configurações / Pausa</h2>
+      <label>Sensibilidade da câmera <input type="range" id="sensRange" min="0.4" max="3.5" step="0.1" value="1.6" /></label>
+      <label>Volume dos efeitos <input type="range" id="volRange" min="0" max="1" step="0.05" value="0.6" /></label>
+      <div class="row">
+        <button class="primary" id="btnResume">Continuar</button>
+        <button id="btnRestart">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shopMenu" class="overlay hidden">
+    <div class="panel">
+      <h2>Loja de Feiticeiros</h2>
+      <div id="shopList"></div>
+      <button id="btnCloseShop">Fechar</button>
+    </div>
+  </div>
+
+  <script src="https://jsdelivr.net"></script>
+  <script>
+    const CHARS = {
+      gojo: {
+        name: "Satoru Gojo", price: 0, domain: "Vazio Infinito",
+        domainBg: "radial-gradient(circle, rgba(56,189,248,0.42), rgba(88,28,135,0.72), rgba(2,6,23,0.92))",
+        skills: [
+          { id: "s1", label: "Azul", cls: "blue", cd: 2.5 },
+          { id: "s2", label: "Vermelho", cls: "red", cd: 3.5 },
+          { id: "s3", label: "Vazio Roxo", cls: "purple", cd: 6 },
+          { id: "s200", label: "Roxo 200%", cls: "secret", cd: 12 },
+          { id: "dom", label: "Domínio", cls: "domain", cd: 16 }
+        ]
+      },
+      sukuna: {
+        name: "Sukuna", price: 120, domain: "Santuário Malevolente",
+        domainBg: "radial-gradient(circle, rgba(220,38,38,0.52), rgba(69,10,10,0.86), rgba(9,9,11,0.94))",
+        skills: [
+          { id: "s1", label: "Desmantelar", cls: "red", cd: 2.2 },
+          { id: "s2", label: "Clivar", cls: "purple", cd: 4.5 },
+          { id: "dom", label: "Domínio", cls: "domain", cd: 16 }
+        ]
+      },
+      megumi: {
+        name: "Megumi", price: 90, domain: "Jardim das Sombras Quiméricas",
+        domainBg: "radial-gradient(circle, rgba(30,41,59,0.55), rgba(2,6,23,0.9))",
+        skills: [
+          { id: "s1", label: "Cães Divinos", cls: "blue", cd: 3 },
+          { id: "s2", label: "Mahoraga", cls: "purple", cd: 7 },
+          { id: "dom", label: "Domínio", cls: "domain", cd: 16 }
+        ]
+      },
+      itadori: {
+        name: "Itadori", price: 80, domain: "Domínio de Fulgor Negro",
+        domainBg: "radial-gradient(circle, rgba(185,28,28,0.48), rgba(0,0,0,0.92))",
+        skills: [
+          { id: "s1", label: "Divergente", cls: "red", cd: 2 },
+          { id: "s2", label: "Fulgor Negro", cls: "purple", cd: 4.5 },
+          { id: "dom", label: "Domínio", cls: "domain", cd: 15 }
+        ]
+      },
+      hakari: {
+        name: "Hakari", price: 100, domain: "Aposta Mortal Ociosa",
+        domainBg: "radial-gradient(circle, rgba(34,197,94,0.42), rgba(168,85,247,0.55), rgba(9,9,11,0.9))",
+        skills: [
+          { id: "s1", label: "Aposta Rápida", cls: "blue", cd: 2.8 },
+          { id: "s2", label: "Giro Fever", cls: "purple", cd: 5 },
+          { id: "dom", label: "Jackpot", cls: "domain", cd: 16 }
+        ]
+      }
+    };
+
+    const canvas = document.getElementById("game");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+Use o código com cuidado.
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x090617);
+scene.fog = new THREE.FogExp2(0x100926, 0.024);
+const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 140);
+const player = { x: 0, y: 1.7, z: 12, vy: 0, yaw: 0, pitch: 0, hp: 100, maxHp: 100, grounded: true, flyTimer: 0, immortalTimer: 0 };
+function resize() {
+const w = window.innerWidth;
+const h = window.innerHeight;
+camera.aspect = w / h;
+camera.updateProjectionMatrix();
+renderer.setSize(w, h, false);
+}
+window.addEventListener("resize", resize);
+resize();
+scene.add(new THREE.AmbientLight(0x6d5ce7, 0.75));
+const neonBlue = new THREE.PointLight(0x38bdf8, 3, 45);
+neonBlue.position.set(-14, 10, -8);
+scene.add(neonBlue);
+const neonPurple = new THREE.PointLight(0xa855f7, 3, 45);
+neonPurple.position.set(14, 10, -10);
+scene.add(neonPurple);
+const floor = new THREE.Mesh(
+new THREE.PlaneGeometry(120, 120),
+new THREE.MeshStandardMaterial({ color: 0x151323, roughness: 0.85, metalness: 0.2 })
+);
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+for (let i = 0; i < 24; i++) {
+const ang = (i / 24) * Math.PI * 2;
+const dist = 28 + (i % 3) * 7;
+const h = 10 + (i * 5) % 20;
+const b = new THREE.Mesh(
+new THREE.BoxGeometry(5.5, h, 5.5),
+new THREE.MeshStandardMaterial({ color: i % 2 ? 0x1e1b33 : 0x171429 })
+);
+b.position.set(Math.cos(ang) * dist, h / 2, Math.sin(ang) * dist);
+b.rotation.z = ((i % 5) - 2) * 0.04;
+scene.add(b);
+const strip = new THREE.Mesh(
+new THREE.BoxGeometry(0.4, 3.2, 0.4),
+new THREE.MeshBasicMaterial({ color: i % 2 ? 0x38bdf8 : 0xa855f7 })
+);
+strip.position.set(Math.cos(ang) * (dist - 3), 4 + (i % 4), Math.sin(ang) * (dist - 3));
+scene.add(strip);
+}
+for (let i = 0; i < 22; i++) {
+const r = new THREE.Mesh(
+new THREE.DodecahedronGeometry(0.5 + (i % 3) * 0.35),
+new THREE.MeshStandardMaterial({ color: 0x2b2640 })
+);
+r.position.set((Math.random() - 0.5) * 38, 0.4, (Math.random() - 0.5) * 38);
+scene.add(r);
+}
+let audioCtx = null;
+let sfxVol = 0.6;
+function tone(freq, dur = 0.22, type = "sawtooth", endFreq = null) {
+if (sfxVol <= 0.01) return;
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+if (audioCtx.state === "suspended") audioCtx.resume();
+const o = audioCtx.createOscillator();
+const g = audioCtx.createGain();
+o.type = type;
+o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+g.gain.setValueAtTime(sfxVol * 0.22, audioCtx.currentTime);
+g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+o.connect(g);
+g.connect(audioCtx.destination);
+o.start();
+o.stop(audioCtx.currentTime + dur);
+}
+let running = false;
+let paused = false;
+let bossInfinite = false;
+let wave = 1;
+let coins = 0;
+let owned = new Set(["gojo"]);
+let currentChar = "gojo";
+let sensitivity = 1.6;
+let stunTimer = 0;
+const cooldowns = {};
+const enemies = [];
+const projectiles = [];
+let fusionAnim = null;
+function createCurse(isBoss) {
+const g = new THREE.Group();
+const scale = isBoss ? 2.2 : 1;
+const body = new THREE.Mesh(
+new THREE.SphereGeometry(0.75 * scale, 12, 12),
+new THREE.MeshStandardMaterial({
+color: 0x09070f,
+emissive: isBoss ? 0x6b21a8 : 0x1a0b2e,
+emissiveIntensity: isBoss ? 1.1 : 0.4
+})
+);
+body.position.y = 1.1 * scale;
+g.add(body);
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e42 });
+[-0.26, 0.26].forEach(ex => {
+const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 8, 8), eyeMat);
+eye.position.set(ex * scale, 1.25 * scale, 0.65 * scale);
+g.add(eye);
+});
+const armGeo = new THREE.BoxGeometry(0.18 * scale, 0.95 * scale, 0.18 * scale);
+const armMat = new THREE.MeshStandardMaterial({ color: 0x130e1f });
+[-1, 1].forEach(side => {
+[0.85, 1.35].forEach((ay, idx) => {
+const arm = new THREE.Mesh(armGeo, armMat);
+arm.position.set(side * 0.85 * scale, ay * scale, 0.1 * scale);
+arm.rotation.z = side * (0.45 + idx * 0.35);
+g.add(arm);
+});
+});
+const ang = Math.random() * Math.PI * 2;
+const dist = 16 + Math.random() * 10;
+g.position.set(player.x + Math.cos(ang) * dist, 0, player.z + Math.sin(ang) * dist);
+scene.add(g);
+enemies.push({ mesh: g, hp: isBoss ? 140 + wave * 35 : 35 + wave * 8, speed: isBoss ? 2.1 : 3.2 + wave * 0.12, isBoss });
+}
+function spawnWave() {
+const count = bossInfinite ? 2 : 3 + wave;
+for (let i = 0; i < count; i++) {
+createCurse(bossInfinite || (wave % 2 === 0 && i === 0));
+}
+document.getElementById("waveTxt").textContent = wave;
+}
+function fireOrb(color, radius, speed, damage) {
+const mesh = new THREE.Mesh(
+new THREE.SphereGeometry(radius, 16, 16),
+new THREE.MeshBasicMaterial({ color })
+);
+const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
+mesh.position.set(player.x, player.y, player.z).addScaledVector(dir, 1.4);
+scene.add(mesh);
+projectiles.push({ mesh, dir, speed, damage, radius, life: 3.2 });
+}
+function triggerDomain() {
+const info = CHARS[currentChar];
+const fx = document.getElementById("domainFx");
+const banner = document.getElementById("domainBanner");
+fx.style.background = info.domainBg;
+fx.style.opacity = "1";
+banner.textContent = info.domain.toUpperCase();
+banner.style.opacity = "1";
+tone(92, 0.75, "sawtooth", 44);
+setTimeout(() => { fx.style.opacity = "0"; banner.style.opacity = "0"; }, 2200);
+if (currentChar === "gojo") stunTimer = 4.5;
+if (currentChar === "hakari") { player.immortalTimer = 6; player.hp = player.maxHp; }
+enemies.forEach(e => { e.hp -= currentChar === "sukuna" || currentChar === "itadori" ? 75 : 50; });
+}
+function startGojo200() {
+player.flyTimer = 2.4;
+const blue = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 14), new THREE.MeshBasicMaterial({ color: 0x2563eb }));
+const red = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 14), new THREE.MeshBasicMaterial({ color: 0xdc2626 }));
+scene.add(blue, red);
+tone(180, 0.7, "triangle", 520);
+fusionAnim = { t: 0, blue, red };
+}
+function useSkill(skill) {
+if (!running || paused) return;
+const key = currentChar + "_" + skill.id;
+if ((cooldowns[key] || 0) > 0) return;
+cooldowns[key] = skill.cd;
+if (skill.id === "dom") return triggerDomain();
+if (skill.id === "s200" && currentChar === "gojo") return startGojo200();
+if (skill.id === "s1") { tone(280, 0.2, "sine", 140); fireOrb(0x38bdf8, 0.45, 22, 28); }
+else if (skill.id === "s2") { tone(170, 0.28, "sawtooth", 85); fireOrb(0xef4444, 0.55, 24, 42); }
+else if (skill.id === "s3") { tone(140, 0.45, "sawtooth", 340); fireOrb(0xa855f7, 0.9, 20, 75); }
+}
+function renderActions() {
+const box = document.getElementById("actions");
+box.innerHTML = "";
+CHARS[currentChar].skills.forEach(sk => {
+const b = document.createElement("button");
+b.className = "skill " + sk.cls;
+b.dataset.skill = sk.id;
+b.textContent = sk.label;
+b.addEventListener("pointerdown", e => { e.stopPropagation(); useSkill(sk); });
+box.appendChild(b);
+});
+const jump = document.createElement("button");
+jump.className = "skill jump";
+jump.textContent = "PULAR";
+jump.addEventListener("pointerdown", e => {
+e.stopPropagation();
+if (player.grounded) { player.vy = 8.4; player.grounded = false; tone(320, 0.12, "sine", 480); }
+});
+box.appendChild(jump);
+document.getElementById("charTxt").textContent = CHARS[currentChar].name;
+}
+function renderShop() {
+const list = document.getElementById("shopList");
+list.innerHTML = "";
+Object.entries(CHARS).forEach(([id, c]) => {
+const row = document.createElement("div");
+row.className = "shop-item";
+const info = document.createElement("div");
+info.innerHTML = <b>${c.name}</b><br><small>${c.domain}</small>;
+const btn = document.createElement("button");
+if (currentChar === id) {
+btn.textContent = "Equipado";
+} else if (owned.has(id)) {
+btn.textContent = "Usar";
+btn.onclick = () => { currentChar = id; renderActions(); renderShop(); };
+} else {
+btn.textContent = ${c.price} moedas;
+btn.onclick = () => {
+if (coins >= c.price) {
+coins -= c.price;
+owned.add(id);
+currentChar = id;
+document.getElementById("coinsTxt").textContent = coins;
+renderActions();
+renderShop();
+}
+};
+}
+row.append(info, btn);
+list.appendChild(row);
+});
+}
+const joy = document.getElementById("joystick");
+const knob = document.getElementById("knob");
+let joyId = null, moveX = 0, moveY = 0, camId = null, lastCamX = 0, lastCamY = 0;
+joy.addEventListener("pointerdown", e => { e.stopPropagation(); joyId = e.pointerId; });
+window.addEventListener("pointermove", e => {
+if (e.pointerId === joyId) {
+const r = joy.getBoundingClientRect();
+const dx = e.clientX - (r.left + r.width / 2);
+const dy = e.clientY - (r.top + r.height / 2);
+const max = 38;
+const d = Math.hypot(dx, dy) || 1;
+const cl = Math.min(d, max);
+moveX = (dx / d) * (cl / max);
+moveY = (dy / d) * (cl / max);
+knob.style.transform = translate(${moveX * max}px, ${moveY * max}px);
+} else if (e.pointerId === camId && running && !paused) {
+player.yaw -= (e.clientX - lastCamX) * 0.004 * sensitivity;
+player.pitch = Math.max(-1.1, Math.min(1.1, player.pitch - (e.clientY - lastCamY) * 0.004 * sensitivity));
+lastCamX = e.clientX;
+lastCamY = e.clientY;
+}
+});
+window.addEventListener("pointerup", e => {
+if (e.pointerId === joyId) { joyId = null; moveX = 0; moveY = 0; knob.style.transform = ""; }
+if (e.pointerId === camId) camId = null;
+});
+canvas.addEventListener("pointerdown", e => {
+if (!running || paused) return;
+camId = e.pointerId;
+lastCamX = e.clientX;
+lastCamY = e.clientY;
+});
+async function toggleFullscreen() {
+const el = document.documentElement;
+try {
+if (!document.fullscreenElement) {
+if (el.requestFullscreen) await el.requestFullscreen();
+else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+} else if (document.exitFullscreen) {
+await document.exitFullscreen();
+}
+} catch (_) {}
+setTimeout(resize, 150);
+}
+document.getElementById("btnFull").onclick = toggleFullscreen;
+document.getElementById("btnStartFull").onclick = toggleFullscreen;
+document.getElementById("btnPlay").onclick = () => {
+    document.getElementById("btnStartSettings").onclick = () => { paused = true; document.getElementById("pauseMenu").classList.remove("hidden"); };
+    document.getElementById("btnPause").onclick = () => { paused = true; document.getElementById("pauseMenu").classList.remove("hidden"); };
+    document.getElementById("btnResume").onclick = () => { paused = false; document.getElementById("pauseMenu").classList.add("hidden"); };
+    document.getElementById("btnRestart").onclick = () => location.reload();
+    document.getElementById("btnShop").onclick = () => { paused = true; renderShop(); document.getElementById("shopMenu").classList.remove("hidden"); };
+    document.getElementById("btnCloseShop").onclick = () => { paused = false; document.getElementById("shopMenu").classList.add("hidden"); };
+    document.getElementById("btnBossMode").onclick = e => {
+      bossInfinite = !bossInfinite;
+      e.target.textContent = "Chefe ∞: " + (bossInfinite ? "ON" : "OFF");
+    };
+    document.getElementById("sensRange").oninput = e => { sensitivity = parseFloat(e.target.value); };
+    document.getElementById("volRange").oninput = e => { sfxVol = parseFloat(e.target.value); };
+
+    let last = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      if (running && !paused) {
+        const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        player.x = Math.max(-24, Math.min(24, player.x + (fwd.x * -moveY + right.x * moveX) * 9.5 * dt));
+        player.z = Math.max(-24, Math.min(24, player.z + (fwd.z * -moveY + right.z * moveX) * 9.5 * dt));
+
+        if (player.flyTimer > 0) {
+          player.flyTimer -= dt;
+          player.y += (4.8 - player.y) * Math.min(1, dt * 4);
+        } else {
+          player.vy -= 21 * dt;
+          player.y += player.vy * dt;
+          if (player.y <= 1.7) { player.y = 1.7; player.vy = 0; player.grounded = true; }
+        }
+
+        if (fusionAnim) {
+          fusionAnim.t += dt;
+          const p = Math.min(1, fusionAnim.t / 1.1);
+          const forward = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
+          const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), player.yaw);
+          const center = new THREE.Vector3(player.x, player.y, player.z).addScaledVector(forward, 2.4);
+          fusionAnim.blue.position.copy(center).addScaledVector(side, -(1 - p) * 1.6);
+          fusionAnim.red.position.copy(center).addScaledVector(side, (1 - p) * 1.6);
+          if (p >= 1) {
+            scene.remove(fusionAnim.blue, fusionAnim.red);
+            fusionAnim = null;
+            tone(90, 0.65, "sawtooth", 420);
+            fireOrb(0x9333ea, 1.9, 26, 180);
+          }
+        }
+
+        if (stunTimer > 0) stunTimer -= dt;
+        if (player.immortalTimer > 0) player.immortalTimer -= dt;
+
+        for (const k in cooldowns) {
+          const val = Reflect.get(cooldowns, k);
+          if (val > 0) Reflect.set(cooldowns, k, Math.max(0, val - dt));
+        }
+        document.querySelectorAll("#actions .skill").forEach(btn => {
+          const skId = btn.dataset.skill;
+          if (!skId) return;
+          const left = Reflect.get(cooldowns, currentChar + "_" + skId) || 0;
+          let cdEl = btn.querySelector(".cd");
+          if (left > 0.05) {
+            if (!cdEl) { cdEl = document.createElement("span"); cdEl.className = "cd"; btn.appendChild(cdEl); }
+            cdEl.textContent = left.toFixed(1);
+          } else if (cdEl) cdEl.remove();
+        });
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles.at(i);
+          pr.mesh.position.addScaledVector(pr.dir, pr.speed * dt);
+          pr.life -= dt;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const en = enemies.at(j);
+            if (pr.mesh.position.distanceTo(en.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0))) < pr.radius + (en.isBoss ? 1.8 : 0.95)) {
+              en.hp -= pr.damage;
+            }
+          }
+          if (pr.life <= 0) { scene.remove(pr.mesh); projectiles.splice(i, 1); }
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies.at(i);
+          if (en.hp <= 0) {
+            scene.remove(en.mesh);
+            enemies.splice(i, 1);
+            coins += en.isBoss ? 35 : 12;
+            document.getElementById("coinsTxt").textContent = coins;
+            continue;
+          }
+          if (stunTimer <= 0) {
+            const dx = player.x - en.mesh.position.x;
+            const dz = player.z - en.mesh.position.z;
+            const d = Math.hypot(dx, dz) || 1;
+            if (d > 1.7) {
+              en.mesh.position.x += (dx / d) * en.speed * dt;
+              en.mesh.position.z += (dz / d) * en.speed * dt;
+              en.mesh.lookAt(player.x, 0, player.z);
+            } else if (player.immortalTimer <= 0) {
+              player.hp = Math.max(0, player.hp - (en.isBoss ? 14 : 7) * dt);
+              document.getElementById("hpBar").style.width = `${(player.hp / player.maxHp) * 100}%`;
+              if (player.hp <= 0) { paused = true; document.getElementById("pauseMenu").classList.remove("hidden"); }
+            }
+          }
+        }
+
+        if (enemies.length === 0) {
+          wave += 1;
+          spawnWave();
+        }
+      }
+
+      camera.position.set(player.x, player.y, player.z);
+      camera.rotation.order = "YXZ";
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
 

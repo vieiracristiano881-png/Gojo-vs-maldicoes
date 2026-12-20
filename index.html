@@ -168,7 +168,17 @@
     </div>
   </div>
 
-    <script src="https://jsdelivr.net"></script>
+      <script>
+    window.addEventListener("error", function (e) {
+      var box = document.getElementById("errLog") || document.createElement("div");
+      box.id = "errLog";
+      box.style.cssText = "position:fixed;bottom:8px;left:8px;right:8px;z-index:99;background:#7f1d1d;color:#fff;padding:8px;border-radius:8px;font-size:11px;";
+      box.textContent = "Erro: " + (e.message || e.filename || "falha ao carregar");
+      document.body.appendChild(box);
+    }, true);
+  </script>
+  <script src="https://cloudflare.com"></script>
+
   
   <script>
     const CHARS = {

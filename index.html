@@ -435,13 +435,15 @@ Object.entries(CHARS).forEach(([id, c]) => {
 const row = document.createElement("div");
 row.className = "shop-item";
 const info = document.createElement("div");
-info.innerHTML = <b>${c.name}</b><br><small>${c.domain}</small>;
+        info.innerHTML = "<b>" + c.name + "</b><br><small>" + c.domain + "</small>";
+  
 const btn = document.createElement("button");
 if (currentChar === id) {
 btn.textContent = "Equipado";
 } else if (owned.has(id)) {
 btn.textContent = "Usar";
-btn.onclick = () => { currentChar = id; renderActions(); renderShop(); };
+          btn.textContent = c.price + " moedas";
+  
 } else {
 btn.textContent = ${c.price} moedas;
 btn.onclick = () => {

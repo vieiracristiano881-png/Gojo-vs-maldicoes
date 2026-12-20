@@ -173,11 +173,13 @@
       var box = document.getElementById("errLog") || document.createElement("div");
       box.id = "errLog";
       box.style.cssText = "position:fixed;bottom:8px;left:8px;right:8px;z-index:99;background:#7f1d1d;color:#fff;padding:8px;border-radius:8px;font-size:11px;";
-      box.textContent = "Erro: " + (e.message || e.filename || "falha ao carregar");
+            box.textContent = "Linha " + e.lineno + ": " + e.message;
+      
       document.body.appendChild(box);
     }, true);
   </script>
-  <script src="https://cloudflare.com"></script>
+    <script>document.write('<scr' + 'ipt src="https:/' + '/https://cloudflare.com' + '/ajax/libs/three.js' + '/0.160.0/three.min.js"><\/scr' + 'ipt>');</script>
+  
 
   
   <script>
